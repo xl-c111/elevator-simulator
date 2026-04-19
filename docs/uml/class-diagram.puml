@@ -1,0 +1,350 @@
+@startuml
+top to bottom direction
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam shadowing false
+
+title Elevator System - Current Class Diagram
+
+package "com.fdmgroup.elevator.app" {
+  class Runner {
+    {static} +main(args: String[]): void
+  }
+}
+
+package "com.fdmgroup.elevator.config" {
+  class Config {
+    -minFloor: int
+    -maxFloor: int
+    -numOfElevators: int
+    -autoInterval: long
+    -autoFixedSource: Integer
+    -autoFixedDestination: Integer
+    +Config()
+    +Config(propertiesFilePath: String)
+    +getMinFloor(): int
+    +getMaxFloor(): int
+    +getNumOfElevators(): int
+    +getAutoInterval(): long
+    +getAutoFixedSource(): Integer
+    +getAutoFixedDestination(): Integer
+  }
+}
+
+package "com.fdmgroup.elevator.commands" {
+  class CommandRegistry {
+    {static} +printQuickHints(mode: SystemMode, type: ElevatorType): void
+    {static} +printFullHelp(mode: SystemMode, type: ElevatorType): void
+  }
+
+  class InputValidator {
+    {static} +validate(input: String, minFloor: int, maxFloor: int, type: ElevatorType): boolean
+  }
+}
+
+package "com.fdmgroup.elevator.models" {
+  class Building {
+    -minFloor: int
+    -maxFloor: int
+    -numberOfElevators: int
+    -elevators: List<Elevator>
+    -pendingRequests: List<String>
+    +Building(minFloor: int, maxFloor: int, numberOfElevators: int)
+    +getMinFloor(): int
+    +getMaxFloor(): int
+    +getNumberOfElevators(): int
+    +setElevators(elevators: List<Elevator>): void
+    +setPendingRequests(pendingRequests: List<String>): void
+    +getElevators(): List<Elevator>
+    +getPendingRequests(): List<String>
+  }
+
+  class Elevator {
+    -id: int
+    -minFloor: int
+    -maxFloor: int
+    -currentFloor: int
+    -isGoingUp: boolean
+    -state: State
+    -people: int
+    -pendingAssignments: int
+    -route: Route
+    +Elevator(id: int, minFloor: int, maxFloor: int)
+    +getId(): int
+    +getCurrentFloor(): int
+    +isMoving(): boolean
+    +isIdleForAssignment(): boolean
+    +reserveAssignment(): void
+    +consumeReservedAssignment(): void
+    +getState(): State
+    +getPeople(): int
+    +addExternalRequest(sourceFloor: int, destinationFloor: int, passengerCount: int): boolean
+    +addInternalDestination(destinationFloor: int): boolean
+    +stepOneFloor(): void
+    +consumeStopAtCurrentFloor(): void
+    +markStopping(): void
+    +markMoving(): void
+    +markIdle(): void
+    +hasPendingWork(): boolean
+    +setNextTarget(destinationFloor: int): void
+    +pollNextTarget(): Integer
+    +getCommand(): String
+    +setCurrentFloor(currentFloor: int): void
+  }
+
+  class Route {
+    -pendingStops: NavigableSet<Integer>
+    -assignedDestinations: Deque<Integer>
+    -pendingPickups: Set<Integer>
+    -pickupDestinations: Map<Integer, Deque<Integer>>
+    -pickupCapacities: Map<Integer, Deque<Integer>>
+    -dropoffCounts: Map<Integer, Integer>
+  }
+}
+
+package "com.fdmgroup.elevator.messaging" {
+  class Messages {
+    -queues: Map<QueueType, Deque<Event>>
+    +Messages()
+    +postMessage(queueType: QueueType, id: int, eventType: char, message: int): void
+    +postMessage(queueType: QueueType, id: int, eventType: char, message: String): void
+    +postMessage(queueType: QueueType, id: int, eventType: char, object: Object): void
+    +getMessage(queueType: QueueType, id: int, eventType: char, remove: boolean): String
+    +getMessageObject(queueType: QueueType, id: int, eventType: char, remove: boolean): Object
+    +getAllMessages(queueType: QueueType, id: int, eventType: char, remove: boolean): ArrayList<String>
+    +getEventQueue(queueType: QueueType): ArrayList<Event>
+    +getEventSize(queueType: QueueType): int
+    +clear(type: QueueType): void
+    +clearAll(): void
+  }
+
+  class Event {
+    -id: int
+    -type: char
+    -message: String
+    -object: Object
+    +Event(id: int, type: char, message: String)
+    +Event(id: int, type: char, object: Object)
+    +getId(): int
+    +getType(): char
+    +getMessage(): String
+    +getObject(): Object
+    +matches(id: int, type: char): boolean
+  }
+}
+
+package "com.fdmgroup.elevator.persistence" {
+  interface BuildingStateStore {
+    +save(building: Building, filename: String): void
+    +load(filename: String): Building
+  }
+
+  class JacksonBuildingStateStore {
+    -mapper: ObjectMapper
+    +JacksonBuildingStateStore()
+    +save(building: Building, filename: String): void
+    +load(filename: String): Building
+  }
+
+  class BuildingStateService {
+    -DEFAULT_STORE: BuildingStateStore
+    -stateStore: BuildingStateStore
+    +BuildingStateService()
+    +BuildingStateService(stateStore: BuildingStateStore)
+    {static} +saveBuilding(building: Building, filename: String): void
+    {static} +loadBuilding(filename: String): Building
+    +save(building: Building, filename: String): void
+    +load(filename: String): Building
+  }
+}
+
+package "com.fdmgroup.elevator.strategies" {
+  interface SchedulingStrategy {
+    +selectElevator(elevators: List<Elevator>, src: int, dest: int, capacity: Integer): Elevator
+  }
+
+  class LOOKAlgorithm
+  class FCFSAlgorithm
+  class SSTFAlgorithm
+}
+
+package "com.fdmgroup.elevator.controllers" {
+  class ApplicationCoordinator {
+    -building: Building
+    -elevators: List<Elevator>
+    -messages: Messages
+    -scheduler: Scheduler
+    -frameView: FrameView
+    -inputController: InputController
+    -consoleView: ConsoleView
+    -autoController: AutoController
+    -stateFilePath: String
+    -mode: SystemMode
+    -elevatorType: ElevatorType
+    +ApplicationCoordinator(config: Config, building: Building, stateFilePath: String)
+    +start(): void
+    +shutdown(): boolean
+    +getBuilding(): Building
+    +getElevators(): List<Elevator>
+    +getMessages(): Messages
+    +getAutoController(): AutoController
+    +getScheduler(): Scheduler
+    +getMode(): SystemMode
+    +setMode(mode: SystemMode): void
+    +getElevatorType(): ElevatorType
+    +setElevatorType(elevatorType: ElevatorType): void
+  }
+
+  class Scheduler {
+    -messages: Messages
+    -elevators: List<Elevator>
+    -strategy: SchedulingStrategy
+    +Scheduler(messages: Messages, elevators: List<Elevator>)
+    +getSchedulingStrategy(): SchedulingStrategy
+    +setSchedulingStrategy(strategy: SchedulingStrategy): void
+    +setSchedulingStrategyByName(strategy: String): void
+    +run(): void
+  }
+
+  class InputController {
+    -messages: Messages
+    -applicationCoordinator: ApplicationCoordinator
+    -minFloor: int
+    -maxFloor: int
+    +InputController(messages: Messages, applicationCoordinator: ApplicationCoordinator, minFloor: int, maxFloor: int)
+    +handleInput(input: String): boolean
+    +getSystemMode(): SystemMode
+    +getElevatorType(): ElevatorType
+  }
+
+  class AutoController {
+    -messages: Messages
+    -minFloor: int
+    -maxFloor: int
+    -running: boolean
+    -thread: Thread
+    -interval: long
+    -fixedSource: Integer
+    -fixedDestination: Integer
+    +AutoController(messages: Messages, config: Config)
+    +start(src: Integer, dest: Integer, newInterval: Long): void
+    +stop(): void
+    +run(): void
+  }
+
+  class ElevatorController {
+    -model: Elevator
+    -messages: Messages
+    -outputPublisher: ElevatorOutputPublisher
+    -running: boolean
+    +ElevatorController(model: Elevator, messages: Messages)
+    +run(): void
+  }
+
+  class ElevatorOutputPublisher {
+    -messages: Messages
+    +ElevatorOutputPublisher(messages: Messages)
+    +publishSnapshot(model: Elevator): void
+    +publishQueued(model: Elevator, sourceFloor: int, destinationFloor: int): void
+    +publishInfo(model: Elevator, info: String): void
+  }
+}
+
+package "com.fdmgroup.elevator.views" {
+  class ConsoleView {
+    -controller: InputController
+    -scanner: Scanner
+    +ConsoleView(controller: InputController)
+    +run(): void
+  }
+
+  class FrameView {
+    -messages: Messages
+    -onCloseRequest: Runnable
+    +FrameView(titleName: String, minFloor: int, maxFloor: int, numLift: int, messages: Messages, onCloseRequest: Runnable)
+    +run(): void
+    +close(): void
+  }
+}
+
+package "com.fdmgroup.elevator.enums" {
+  enum QueueType {
+    INPUT
+    OUTPUT
+  }
+
+  enum State {
+    MOVING
+    STOPPING
+    IDLE
+  }
+
+  enum SystemMode {
+    MANUAL
+    AUTO
+  }
+
+  enum ElevatorType {
+    BASIC
+    ENHANCED
+  }
+}
+
+Runner ..> Config
+Runner ..> BuildingStateService
+Runner ..> ApplicationCoordinator
+
+ApplicationCoordinator *-- Building
+ApplicationCoordinator *-- Messages
+ApplicationCoordinator *-- Scheduler
+ApplicationCoordinator *-- InputController
+ApplicationCoordinator *-- ConsoleView
+ApplicationCoordinator *-- AutoController
+ApplicationCoordinator *-- FrameView
+ApplicationCoordinator *-- "1..*" Elevator
+
+Building "1" o-- "0..*" Elevator
+Elevator *-- Route
+Messages "1" *-- "*" Event
+
+InputController ..> CommandRegistry
+InputController ..> InputValidator
+InputController --> ApplicationCoordinator
+InputController --> Messages
+
+AutoController --> Messages
+Scheduler --> Messages
+Scheduler --> Elevator
+Scheduler --> SchedulingStrategy
+
+ElevatorController --> Elevator
+ElevatorController --> Messages
+ElevatorController --> ElevatorOutputPublisher
+ElevatorOutputPublisher --> Messages
+ElevatorOutputPublisher --> Elevator
+
+ConsoleView --> InputController
+FrameView --> Messages
+
+BuildingStateService --> BuildingStateStore
+JacksonBuildingStateStore ..|> BuildingStateStore
+BuildingStateStore ..> Building
+BuildingStateService ..> Building
+
+LOOKAlgorithm ..|> SchedulingStrategy
+FCFSAlgorithm ..|> SchedulingStrategy
+SSTFAlgorithm ..|> SchedulingStrategy
+
+note right of Messages
+  Shared in-memory event bus used by
+  controllers and views for INPUT and OUTPUT
+  coordination.
+end note
+
+note right of ApplicationCoordinator
+  Composition root for startup, runtime wiring,
+  shutdown, and persistence handoff.
+end note
+
+@enduml

@@ -1,0 +1,25 @@
+@startuml
+autonumber
+title Shutdown and Serialization Sequence - Input "exit"
+
+actor User
+participant InputController
+participant BuildingController
+participant "Controller Threads" as Threads
+participant Messages
+participant Building
+participant Serialiser
+
+User -> InputController : type "exit"
+InputController -> BuildingController : shutdown()
+
+BuildingController -> Threads : interrupt() for each thread
+BuildingController -> Building : setElevators(elevators)
+BuildingController -> Messages : getAllMessages(INPUT,id=0,type='F',remove=false)
+BuildingController -> Building : setPendingRequests(list)
+BuildingController -> Serialiser : saveBuilding(building, "building_state.json")
+Serialiser -> Serialiser : ObjectMapper.writeValue(file, building)
+
+BuildingController --> User : process exits
+
+@enduml

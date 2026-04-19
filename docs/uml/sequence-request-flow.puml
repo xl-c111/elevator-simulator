@@ -1,0 +1,65 @@
+@startuml
+scale 1920 width
+autonumber
+title Elevator System - Sequence Diagram
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam dpi 180
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam maxMessageSize 26
+skinparam legendBackgroundColor #FFF8D6
+skinparam legendBorderColor #D4B85F
+skinparam legendFontColor #5D4B1F
+skinparam padding 4
+skinparam titleFontSize 22
+skinparam titleFontStyle bold
+skinparam titleFontColor #1F3A4A
+skinparam legendFontSize 14
+skinparam sequence {
+  ArrowColor #4E6E81
+  LifeLineBorderColor #7B9EAE
+  LifeLineBackgroundColor #F8FBFD
+  ParticipantBorderColor #7B9EAE
+  ParticipantBackgroundColor #EEF5F9
+  ActorBorderColor #7B9EAE
+  ActorBackgroundColor #EEF5F9
+  ParticipantPadding 52
+  BoxPadding 6
+  MessageAlign center
+  ParticipantFontSize 14
+  ActorFontSize 14
+  MessageFontSize 14
+}
+
+actor User
+participant InputController
+participant Messages
+participant Scheduler
+participant "ElevatorController#1" as EC
+participant "Elevator#1" as E
+participant FrameView
+
+User -> InputController : request 1:4
+alt valid
+  InputController -> Messages : validate + queue
+else invalid
+  InputController -> User : reject
+end
+Scheduler -> Messages : read
+Scheduler -> EC : assign
+EC -> E : move to 4
+
+loop during movement
+  EC -> Messages : publish status
+  FrameView -> Messages : read updates
+  FrameView -> User : display live status
+end
+
+legend bottom
+  Main Story
+  Validate -> Queue -> Assign -> Move -> Display
+endlegend
+
+@enduml

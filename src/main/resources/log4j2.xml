@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Configuration status="warn" monitorInterval="30">
+	<Properties>
+		<Property name="LOG_DIR">logs</Property>
+		<Property name="LOG_PATTERN">%d{yyyy-MM-dd HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n</Property>
+	</Properties>
+
+	<Appenders>
+		<Console name="StdOut" target="SYSTEM_OUT">
+			<ThresholdFilter level="warn" onMatch="ACCEPT" onMismatch="DENY" />
+			<PatternLayout pattern="${LOG_PATTERN}" />
+		</Console>
+
+		<File name="TraceFileAppender" fileName="${LOG_DIR}/TraceLog.log">
+			<PatternLayout pattern="${LOG_PATTERN}" />
+		</File>
+
+		<File name="WarningFileAppender" fileName="${LOG_DIR}/WarningLog.log">
+			<PatternLayout pattern="${LOG_PATTERN}" />
+		</File>
+
+		<File name="ErrorFileAppender" fileName="${LOG_DIR}/ErrorLog.log">
+			<PatternLayout pattern="${LOG_PATTERN}" />
+		</File>
+
+		<File name="FatalFileAppender" fileName="${LOG_DIR}/FatalLog.log">
+			<PatternLayout pattern="${LOG_PATTERN}" />
+		</File>
+	</Appenders>
+
+	<Loggers>
+		<Logger name="com.fdmgroup.elevator.controllers.ElevatorController" level="trace" additivity="false">
+			<AppenderRef ref="TraceFileAppender" level="trace" />
+			<AppenderRef ref="WarningFileAppender" level="warn" />
+			<AppenderRef ref="ErrorFileAppender" level="error" />
+			<AppenderRef ref="FatalFileAppender" level="fatal" />
+		</Logger>
+
+		<Root level="trace">
+			<AppenderRef ref="StdOut" level="info" />
+			<AppenderRef ref="TraceFileAppender" level="trace" />
+			<AppenderRef ref="WarningFileAppender" level="warn" />
+			<AppenderRef ref="ErrorFileAppender" level="error" />
+			<AppenderRef ref="FatalFileAppender" level="fatal" />
+		</Root>
+	</Loggers>
+</Configuration>
