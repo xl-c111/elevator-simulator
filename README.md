@@ -193,29 +193,6 @@ ApplicationCoordinator
 
 Request flow at a glance:
 
-```text
-Console / Auto input
-        |
-        v
-InputValidator -> InputController
-        |
-        v
-     Messages
-        |
-        v
-    Scheduler
-        |
-        v
-ElevatorController(s)
-        |
-        v
-Messages -> ConsoleView / FrameView
-```
-
-## Package Design
-
-- The former generic `utilities` package was split into `config`, `commands`, `messaging`, and `persistence`.
-- Tests mirror the main package structure where that improves clarity.
 
 ## Testing
 
